@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceMic</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <div class="logo"><span class="ms fill">graphic_eq</span></div>
+    <b>VoiceMic</b><span class="sub">шумоподавление и смена голоса</span>
+  </header>
+
+  <nav class="rail">
+    <button class="fab-s" id="railRec" title="Проверить голос: запись 5 секунд"><span class="ms">hearing</span></button>
+    <button class="nav on" data-page="voices"><span class="ind"><span class="ms">face_retouching_natural</span></span>Голоса</button>
+    <button class="nav" data-page="noise"><span class="ind"><span class="ms">noise_control_off</span></span>Шумодав</button>
+    <button class="nav" data-page="devices"><span class="ind"><span class="ms">settings_voice</span></span>Устройства</button>
+    <button class="nav" data-page="records"><span class="ind"><span class="ms">library_music</span></span>Записи</button>
+    <div class="spacer"></div>
+    <button class="nav" data-page="look"><span class="ind"><span class="ms">palette</span></span>Тема</button>
+  </nav>
+
+  <main class="main" id="main">
+    <!-- ГОЛОСА -->
+    <section class="page on" id="p-voices">
+      <h1>Голоса</h1>
+      <p class="lead">Выберите голос — он применяется сразу. Ниже можно подстроить любой параметр и сохранить свой вариант.</p>
+      <div class="chips" id="cats"></div>
+      <div class="voices" id="voices"></div>
+
+      <div class="section-h">
+        <h2>Тонкая настройка</h2>
+        <div class="row">
+          <button class="btn text" id="resetFx"><span class="ms">restart_alt</span>Сбросить</button>
+          <button class="btn tonal" id="saveFx"><span class="ms">bookmark_add</span>Сохранить как мой голос</button>
+        </div>
+      </div>
+      <div class="card" id="saveBox" style="display:none">
+        <div class="row">
+          <div class="field grow" style="margin:0;--fbg:var(--surface-container)"><label for="presetName">Название голоса</label><input id="presetName" maxlength="28" placeholder="Например, Мой стрим"></div>
+          <button class="btn filled" id="savePreset">Сохранить</button>
+          <button class="btn text" id="cancelPreset">Отмена</button>
+        </div>
+      </div>
+      <div class="card" id="fxCard">
+        <div class="group-t">Голос</div>
+        <div class="sliders" id="sl-voice"></div>
+        <div class="group-t">Эквалайзер</div>
+        <div class="sliders" id="sl-eq"></div>
+        <div class="group-t">Эффекты</div>
+        <div class="sliders" id="sl-fx"></div>
+        <div class="group-t">Пространство</div>
+        <div class="sliders" id="sl-space"></div>
+      </div>
+    </section>
+
+    <!-- ШУМОПОДАВЛЕНИЕ -->
+    <section class="page" id="p-noise">
+      <h1>Шумоподавление</h1>
+      <p class="lead">Убирает шум вентилятора, клавиатуры, улицы и гул. Для лучшего результата нажмите «Измерить шум» и посидите 2 секунды молча.</p>
+      <div class="card">
+        <label class="sw"><span class="txt"><b>Умное шумоподавление</b><span>Спектральная очистка: вычитает постоянный фоновый шум из голоса</span></span><input type="checkbox" id="nsOn"><span class="tr"></span></label>
+        <div class="sl"><label for="nsStr">Сила подавления</label><output id="nsStrV"></output><input type="range" id="nsStr" min="0" max="100" step="1"></div>
+        <div class="row" style="margin-top:4px">
+          <button class="btn filled" id="calib"><span class="ms">tune</span>Измерить шум</button>
+          <span class="muted small" id="calibInfo">Микрофон должен быть включён</span>
+        </div>
+        <div class="prog" id="calibProg"><i></i></div>
+      </div>
+      <div class="card">
+        <label class="sw"><span class="txt"><b>Шумовой гейт</b><span>Полностью глушит микрофон, когда вы молчите</span></span><input type="checkbox" id="gateOn"><span class="tr"></span></label>
+        <div class="sl"><label for="gateThr">Порог срабатывания</label><output id="gateThrV"></output><input type="range" id="gateThr" min="-90" max="-10" step="1"></div>
+        <div class="mlabel"><span>Уровень после очистки</span><b id="gateState">закрыт</b></div>
+        <div class="meter" id="gateMeter"><i></i><span class="thr"></span></div>
+        <p class="muted small" style="margin:10px 0 0">Голос должен заходить за отметку порога, а тишина — оставаться левее.</p>
+      </div>
+      <div class="card">
+        <h3>Дополнительно</h3>
+        <label class="sw"><span class="txt"><b>Срез низкого гула</b><span>Убирает гул ниже 85 Гц: вибрации стола, сеть, ветер</span></span><input type="checkbox" id="hpOn"><span class="tr"></span></label>
+        <div class="divider"></div>
+        <label class="sw"><span class="txt"><b>Системное шумоподавление (WebRTC)</b><span>Ещё один фильтр шума на входе, как в Google Meet</span></span><input type="checkbox" id="rtcNs"><span class="tr"></span></label>
+        <div class="divider"></div>
+        <label class="sw"><span class="txt"><b>Эхоподавление</b><span>Если говорите без наушников</span></span><input type="checkbox" id="ec"><span class="tr"></span></label>
+        <div class="divider"></div>
+        <label class="sw"><span class="txt"><b>Автоусиление</b><span>Выравнивает громкость голоса</span></span><input type="checkbox" id="agc"><span class="tr"></span></label>
+      </div>
+    </section>
+
+    <!-- УСТРОЙСТВА -->
+    <section class="page" id="p-devices">
+      <h1>Устройства</h1>
+      <p class="lead">Откуда брать звук и куда отправлять обработанный голос.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3>Вход</h3>
+          <div class="field" style="margin-top:20px"><label for="inDev">Микрофон</label><select id="inDev"></select><span class="ms caret">arrow_drop_down</span></div>
+          <div class="sl"><label for="inGain">Усиление микрофона</label><output id="inGainV"></output><input type="range" id="inGain" min="0" max="400" step="1"></div>
+        </div>
+        <div class="card">
+          <h3>Выход</h3>
+          <div class="field" style="margin-top:20px"><label for="outDev">Виртуальный микрофон / выход</label><select id="outDev"></select><span class="ms caret">arrow_drop_down</span></div>
+          <div class="sl"><label for="outVol">Громкость голоса</label><output id="outVolV"></output><input type="range" id="outVol" min="0" max="200" step="1"></div>
+        </div>
+        <div class="card">
+          <h3>Прослушивание себя</h3>
+          <label class="sw"><span class="txt"><b>Слушать себя</b><span>Используйте наушники, иначе будет свист</span></span><input type="checkbox" id="monOn"><span class="tr"></span></label>
+          <div class="field"><label for="monDev">Наушники</label><select id="monDev"></select><span class="ms caret">arrow_drop_down</span></div>
+          <div class="sl"><label for="monVol">Громкость в наушниках</label><output id="monVolV"></output><input type="range" id="monVol" min="0" max="100" step="1"></div>
+        </div>
+        <div class="card">
+          <h3>Горячие клавиши</h3>
+          <p class="muted" style="margin:8px 0 12px">Работают, даже когда окно свёрнуто или вы в игре.</p>
+          <div class="row between" style="padding:6px 0"><span>Выключить / включить звук</span><kbd>Ctrl + Alt + M</kbd></div>
+          <div class="row between" style="padding:6px 0"><span>Следующий голос</span><kbd>Ctrl + Alt + N</kbd></div>
+          <div class="row between" style="padding:6px 0"><span>Слушать себя</span><kbd>Ctrl + Alt + H</kbd></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="align-items:flex-start;gap:16px">
+          <span class="ms" style="font-size:32px;color:var(--primary)">cable</span>
+          <div class="grow">
+            <h3>Как использовать в Discord, Telegram, играх и OBS</h3>
+            <p class="muted" style="margin:4px 0 0">Windows не даёт программам создавать микрофон без драйвера, поэтому нужен бесплатный виртуальный кабель.</p>
+            <ol class="steps">
+              <li><span>Скачайте и установите <b>VB-Audio Virtual Cable</b> (бесплатно): <a href="https://vb-audio.com/Cable/" target="_blank">vb-audio.com/Cable</a>. Перезагрузите ПК.</span></li>
+              <li><span>Здесь, в поле «Виртуальный микрофон / выход», выберите <b>CABLE Input</b>. VoiceMic выберет его сам, если найдёт.</span></li>
+              <li><span>В Discord: Настройки → Голос и видео → Устройство ввода → <b>CABLE Output</b>. В Discord отключите его шумоподавление Krisp — VoiceMic уже чистит звук.</span></li>
+              <li><span>Включите микрофон кнопкой справа. Готово — друзья слышат новый голос.</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЗАПИСИ -->
+    <section class="page" id="p-records">
+      <h1>Записи</h1>
+      <p class="lead">Запишите голос с эффектами и сохраните в WAV — для видео, мемов или чтобы послушать, как вас слышат другие.</p>
+      <div class="card hi">
+        <div class="row between">
+          <div>
+            <div class="timer" id="recTimer">00:00</div>
+            <div class="muted" id="recHint">Записывается обработанный голос</div>
+          </div>
+          <div class="row">
+            <button class="btn tonal" id="testBtn"><span class="ms">hearing</span>Проверка 5 сек</button>
+            <button class="btn filled" id="recBtn"><span class="ms">fiber_manual_record</span>Записать</button>
+          </div>
+        </div>
+      </div>
+      <div class="recs" id="recs"></div>
+    </section>
+
+    <!-- ТЕМА -->
+    <section class="page" id="p-look">
+      <h1>Оформление</h1>
+      <p class="lead">Material You: выберите цвет — вся палитра приложения подстроится под него.</p>
+      <div class="card">
+        <h3>Режим</h3>
+        <div class="seg" id="themeSeg" style="margin-top:12px">
+          <button data-v="dark"><span class="ms">check</span>Тёмная</button>
+          <button data-v="light"><span class="ms">check</span>Светлая</button>
+          <button data-v="system"><span class="ms">check</span>Как в системе</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Цвет</h3>
+        <div class="swatches" id="swatches" style="margin-top:12px"></div>
+      </div>
+      <div class="card out">
+        <div class="row"><span class="ms" style="color:var(--primary)">info</span><b>VoiceMic</b><span class="muted" id="ver"></span></div>
+        <p class="muted" style="margin:8px 0 0">Всё работает локально на вашем компьютере, звук никуда не отправляется. Настройки сохраняются автоматически.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ПРАВАЯ ПАНЕЛЬ -->
+  <aside class="side">
+    <div class="row between" style="padding:4px 4px 0"><span class="status" id="status"><i></i>Микрофон выключен</span><span class="muted small" id="lat" style="white-space:nowrap"></span></div>
+    <button class="micbtn" id="micBtn"><span class="bubble"><span class="ms">mic_off</span></span><span class="t"><span id="micTxt">Включить микрофон</span><small id="micSub">Нажмите, чтобы начать</small></span></button>
+    <div class="card hi">
+      <div class="now"><div class="av"><span class="ms fill" id="nowIcon">mic</span></div><div class="t"><b id="nowName">Обычный</b><span id="nowDesc">Голос без изменений</span></div>
+        <button class="ib" id="nextVoice" title="Следующий голос"><span class="ms">skip_next</span></button></div>
+      <canvas class="viz" id="viz" style="margin-top:16px"></canvas>
+      <div class="mlabel"><span>Микрофон</span><b id="inDbT">—</b></div>
+      <div class="meter" id="inMeter"><i></i></div>
+      <div class="mlabel"><span>Выход</span><b id="outDbT">—</b></div>
+      <div class="meter" id="outMeter"><i></i></div>
+    </div>
+    <div class="quick">
+      <button class="qt" id="qNs"><span class="ms">noise_control_off</span>Шумодав</button>
+      <button class="qt" id="qMon"><span class="ms">headphones</span>Слушать</button>
+      <button class="qt warn" id="qMute"><span class="ms">volume_off</span>Без звука</button>
+    </div>
+    <div class="card out" id="cableHint" style="display:none">
+      <div class="row" style="align-items:flex-start"><span class="ms" style="color:var(--tertiary)">cable</span>
+      <div class="grow"><b>Нужен для Discord</b><div class="muted small" style="margin-top:2px">Виртуальный кабель не найден. Как подключить — в разделе «Устройства».</div></div></div>
+    </div>
+  </aside>
+</div>
+
+<div class="snack" id="snack"><span class="grow" id="snackT"></span><button id="snackB"></button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
